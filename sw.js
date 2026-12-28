@@ -1,4 +1,4 @@
-const C='nhansu-a6ca0396d7',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='nhansu-ffbe6258d2',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>{const o=k.filter(x=>x.startsWith('nhansu-')&&x!==C);return Promise.all(o.map(x=>caches.delete(x))).then(()=>self.clients.claim()).then(()=>o.length?self.clients.matchAll({type:'window'}):[])}).then(w=>{w.forEach(c=>{const u=new URL(c.url);u.search='?v='+C;c.navigate(u.href).catch(()=>{})})})));
 const net=r=>new Promise((ok,no)=>{const t=setTimeout(no,4000);fetch(r.url.split('#')[0],{cache:'no-cache'}).then(x=>{clearTimeout(t);x.ok?ok(x):no()},no)});
