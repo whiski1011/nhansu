@@ -336,14 +336,15 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   // chức danh và đội Tăng trưởng thị trường: { ds: { at, sm: [mã nhân viên kinh doanh], tt: [{c, n, h, l: 1 nếu là SS}] } }
   const TT = 'TTTT';
   function parseHr(rows) {
-    const h = ctHead(rows); if (!h) return null; const f = rows[h.i].map(fold), t = f.findIndex(x => /^chuc danh/.test(x)), u = f.findIndex(x => /^don vi/.test(x)), d = f.findIndex(x => /^ngay vao mtv/.test(x)), st = f.findIndex(x => /^tinh trang nhan vien/.test(x)); if (t < 0) return null; const o = { sm: [], tt: [] };
+    const h = ctHead(rows); if (!h) return null; const f = rows[h.i].map(fold), t = f.findIndex(x => /^chuc danh/.test(x)), u = f.findIndex(x => /^don vi/.test(x)), d = f.findIndex(x => /^ngay vao mtv/.test(x)), st = f.findIndex(x => /^tinh trang nhan vien/.test(x)); if (t < 0) return null; const o = { sm: [], tt: [], h: {} };
     for (const r of rows.slice(h.i + 1)) {
       const id = nfc(r[h.a]).toUpperCase(), j = fold(r[t]); if (!/^HNB\d+$/.test(id) || (st >= 0 && /nghi viec|thoi viec|da nghi/.test(fold(r[st])))) continue;
-      if (/^nhan vien kinh doanh\b/.test(j)) o.sm.push(id); if (u >= 0 && /^doi tang truong thi truong/.test(fold(r[u]))) o.tt.push(Object.assign({ c: id, n: person(r[h.n]), h: d < 0 ? null : date(r[d]) }, /^giam sat/.test(j) ? { l: 1 } : {}));
+      const hd = d < 0 || r[d] == null ? null : date(r[d]); if (hd) o.h[id] = hd;
+      if (/^nhan vien kinh doanh\b/.test(j)) o.sm.push(id); if (u >= 0 && /^doi tang truong thi truong/.test(fold(r[u]))) o.tt.push(Object.assign({ c: id, n: person(r[h.n]), h: hd }, /^giam sat/.test(j) ? { l: 1 } : {}));
     }
     return o.sm.length || o.tt.length ? o : null;
   }
-  const okHr = o => !!o && typeof o === 'object' && (!o.ds || (Array.isArray(o.ds.sm) && Array.isArray(o.ds.tt) && o.ds.sm.every(x => /^HNB\d+$/.test(x)) && o.ds.tt.every(x => /^HNB\d+$/.test(x.c) && typeof x.n === 'string')));
+  const okHr = o => !!o && typeof o === 'object' && (!o.ds || (Array.isArray(o.ds.sm) && Array.isArray(o.ds.tt) && o.ds.sm.every(x => /^HNB\d+$/.test(x)) && o.ds.tt.every(x => /^HNB\d+$/.test(x.c) && typeof x.n === 'string') && Object.entries(o.ds.h || {}).every(([k, v]) => /^HNB\d+$/.test(k) && /^\d{4}-\d\d-\d\d$/.test(v))));
   const okCt = o => !!o && typeof o === 'object' && !!o.m && Object.entries(o.m).every(([k, v]) => /^HNB\d+$/.test(k) && Array.isArray(v) && /^(0\d{8,10}(,0\d{8,10})*)?$/.test(v[0]) && /^(\d{4}-\d\d-\d\d)?$/.test(v[1]));
   function merge(a, b) {
     const r = { rosters: Object.assign({}, a.rosters, b.rosters), perf: Object.assign({}, a.perf) }; if (a.mcp || b.mcp) r.mcp = mergeMcp(a.mcp, b.mcp); if (a.south || b.south) r.south = Object.assign({}, a.south, b.south); if (a.hr || b.hr) r.hr = Object.assign({}, a.hr, b.hr);
@@ -440,6 +441,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       const { lastR, prevR, lastP, prevP } = rg(p.kv); p.S = isS(p.kv); p.lr = lastR; p.lp = lastP;
       p.m = {}; for (const k of PK) { const o = perf[k][p.lv] && perf[k][p.lv][p.c]; if (o) p.m[k] = o; }
       p.cur = p.m[lastP] || null; p.prv = p.m[prevP] || null; p.G = p.lv === 'sr' && p.cur ? p.cur.G : null;
+      if (HR.h && HR.h[p.c]) p.h = HR.h[p.c]; // ngày vào công ty theo danh sách nhân sự
       p.days = p.h ? days(p.h, today) : null;
       const pr = p.hist.find(x => x.k === prevR), cu = p.hist.find(x => x.k === lastR);
       if (p.active && prevR && !pr && p.ssLast !== prevR && !(p.ssFirst && p.ssFirst < lastR) && p.asmLast == null && p.kv !== TT) p.isNew = true;
@@ -550,7 +552,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   const now = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '–';
   const tm = k => k ? 'T' + (+k.slice(5)) : '–', tmy = k => k ? 'T' + (+k.slice(5)) + '/' + k.slice(0, 4) : '–';
-  const ten = d => { if (d == null) return 'Chưa có ngày vào'; if (d < 0) return 'Chưa bắt đầu'; if (d < 60) return d + ' ngày'; const m = Math.floor(d / 30.44); if (m < 12) return m + ' tháng'; const y = Math.floor(m / 12), r = m % 12; return y + ' năm' + (r ? ' ' + r + ' tháng' : ''); };
+  const ten = d => { if (d == null) return 'Chưa có ngày vào'; if (d < 0) return 'Chưa bắt đầu'; if (d < 60) return d + ' ngày'; const e = new Date(), b = new Date(e.getFullYear(), e.getMonth(), e.getDate() - d), m = (e.getFullYear() - b.getFullYear()) * 12 + e.getMonth() - b.getMonth() - (e.getDate() < b.getDate() ? 1 : 0); if (m < 12) return m + ' tháng'; const y = Math.floor(m / 12), r = m % 12; return y + ' năm' + (r ? ' ' + r + ' tháng' : ''); };
   const REG = { TB: 'Tây Bắc', 'ĐB': 'Đông Bắc', DBSH1: 'ĐB sông Hồng 1', DBSH2: 'ĐB sông Hồng 2', HN1: 'Hà Nội 1', HN2: 'Hà Nội 2', KMT: 'KMT', TTTT: 'Đội Tăng trưởng Thị trường', 'HCM-MĐ-MK': 'HCM-MĐ-MK', 'MT-TN': 'Miền Trung - Tây Nguyên', '@B': 'miền Bắc', '@N': 'miền Nam' };
   const reg = k => REG[k] || k, KVO = ['TB', 'ĐB', 'DBSH1', 'DBSH2', 'HN1', 'HN2', 'KMT', 'TTTT', 'HCM-MĐ-MK', 'MT-TN'];
   const TEN = [['0', 'Dưới 3 tháng', 0, 91], ['1', '3–12 tháng', 91, 365], ['2', '1–3 năm', 365, 1096], ['3', '3–5 năm', 1096, 1826], ['4', 'Trên 5 năm', 1826, 1e9]];
@@ -602,7 +604,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   const MCH = id => id.includes(';') ? id.split(';').find(c => M.P[c] && M.P[c].active) || id.split(';')[0] : id;
   const wipeO = () => { SRC.forEach(k => store(OK2[k], null)); store('po', null); OC = null; };
   let SY = load('sync'), syBusy = false, syErr = '', syLast = 0; if (!SY || !SY.t) SY = null;
-  const DV = 4; // đổi số này khi dữ liệu có thêm phần mới: máy đồng bộ bằng bản cũ sẽ tự tải lại đủ
+  const DV = 5; // đổi số này khi dữ liệu có thêm phần mới: máy đồng bộ bằng bản cũ sẽ tự tải lại đủ
   const saveS = () => store('sync', SY), viewer = () => !!SY && SY.role === 'r';
   const hm = ts => { if (!ts) return 'chưa có'; const d = new Date(ts), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1); };
   const mon = (D, keep) => { const o = { rosters: {}, perf: {}, mcp: {}, south: {}, hr: {} }; for (const x of ['rosters', 'perf', 'mcp', 'south', 'hr']) for (const k in D[x] || {}) if (keep(x, k)) o[x][k] = D[x][k]; return o; }, some = D => D && ['rosters', 'perf', 'mcp', 'south', 'hr'].some(x => Object.keys(D[x] || {}).length);
@@ -971,7 +973,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       ${WEB ? '' : `<section class="card"><header><div><h2>Nhắc việc</h2></div></header><div class="rw"><div><div class="t">Thông báo buổi sáng</div><div class="s">Vào ngày có việc đến hạn</div></div><button class="sw ${U.remind ? 'on' : ''}" data-a="remind" role="switch" aria-checked="${U.remind}" aria-label="Thông báo nhắc việc"></button></div>${U.remind ? `<div class="rw"><div><div class="t">Giờ nhắc</div></div><div class="st"><button data-a="hour" data-v="-1" aria-label="Sớm hơn">${I('minus')}</button><b>${U.hour}:00</b><button data-a="hour" data-v="1" aria-label="Muộn hơn">${I('plus')}</button></div></div>` : ''}</section>`}
       <section class="card"><header><div><h2>Giao diện</h2></div></header><div class="seg" style="margin:0">${[['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(x => `<button class="${U.theme === x[0] ? 'on' : ''}" data-a="theme" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></section>
       <section class="card"><header><div><h2>Sao lưu</h2><div class="sub">Việc, ghi chú, số điện thoại và bộ lọc đã lưu</div></div></header>${act('bak', 'download', 'Tạo file sao lưu', 'Để chuyển sang máy khác')}${act('res', 'upload', 'Khôi phục từ file', 'Thay toàn bộ việc và ghi chú hiện tại')}</section>
-      <p class="sub" style="text-align:center">NSTT 1.13 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
+      <p class="sub" style="text-align:center">NSTT 1.14 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
     }
   };
   function why(p, t) { const o = p.cur || {}; return t === 'buy' ? `${nf(o.buy)}/${nf(o.mcp)} điểm bán có mua hàng (${pc(o.r1)}), ngưỡng ${M.th.buy}%` : t === 'drop' ? `Từ ${nf(o.ordP)} xuống ${nf(o.ord)} đơn (giảm ${nf((o.ordP - o.ord) / o.ordP * 100)}%)` : t === 'visit' ? `${nf(o.vi)}/${nf(o.vk)} lượt trong tuyến (${pc(o.vr)}), ngưỡng ${M.th.visit}%` : t === 'mcp' ? `${nf(p.mc ? p.mc.n : o.mcp)} điểm bán, tối thiểu ${M.minM(p)} cho kênh ${p.ch}` : t === 'hold' ? `Đang đứng tên ${nf(p.mc.n)} điểm bán` : t === 'short' ? `${nf(o.ha)}/${nf(o.hc)} người` : t === 'gE' ? `${o.sc} điểm trên thang 20–100` : TAG[t][3](); }
@@ -1068,13 +1070,14 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
     const rk = Object.keys(nd.rosters).sort(), pk = Object.keys(nd.perf).sort(), mk = Object.keys(nd.mcp), sk = Object.keys(nd.south || {}).sort(), md = C.merge(DB || SEED0, nd), m2 = C.build(md, now(), U.th);
     if (aux && !m2.RK.length) return { errs, bad: ['Hãy nhập danh sách nhân sự trước, rồi nhập file này.'] };
     if (some({ hr: nd.hr })) { // chỉ giữ mã SM của người có trong app
-      nd.hr = { ds: Object.assign({}, nd.hr.ds, { sm: nd.hr.ds.sm.filter(x => m2.P[x]) }) }; md.hr = Object.assign({}, md.hr, nd.hr); const L = m2.all.filter(p => p.active), t = L.filter(p => p.kv === C.TT);
+      nd.hr = { ds: Object.assign({}, nd.hr.ds, { sm: nd.hr.ds.sm.filter(x => m2.P[x]), h: Object.fromEntries(Object.entries(nd.hr.ds.h || {}).filter(x => m2.P[x[0]])) }) }; md.hr = Object.assign({}, md.hr, nd.hr); const L = m2.all.filter(p => p.active), t = L.filter(p => p.kv === C.TT);
+      const hh = nd.hr.ds.h, nh = L.filter(p => hh[p.c]).length, ch = L.filter(p => hh[p.c] && M.P[p.c] && M.P[p.c].active && M.P[p.c].h !== hh[p.c]).length; if (nh) info.push(['g', 'cal', `Ngày nhận việc: ${nh}/${L.length} người${ch ? `, sửa hoặc bổ sung ${ch} người` : ''}.`]);
       info.push(['g', 'award', `Chức danh: ${L.filter(p => p.role === 'SR').length} SR (đại diện kinh doanh), ${L.filter(p => p.role === 'SM').length} SM (nhân viên kinh doanh).`]); if (t.length) info.push(['g', 'users', `Đội Tăng trưởng Thị trường: ${t.length} người${t.some(p => p.role === 'SS') ? ', SS ' + t.find(p => p.role === 'SS').n + ' phụ trách' : ''}.`]); else if (M.all.some(p => p.active && p.kv === C.TT)) risk.push('File này không có Đội Tăng trưởng Thị trường. Nếu cập nhật, đội sẽ bị bỏ khỏi app.');
     }
     if (ct) { // chỉ giữ người có trong app
       const m = {}, df = [], nm = x => C.fold(x || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); for (const c in ct.m) { const p = m2.P[c]; if (!p) continue; const o = CT && CT.m[c] || ['', '']; m[c] = [ct.m[c][0] || o[0], ct.m[c][1] || o[1]]; if (ct.n[c] && nm(ct.n[c]) !== nm(p.n)) df.push(p.n + ' / ' + ct.n[c]); }
       const L = m2.all.filter(p => p.active), a = L.filter(p => (m[p.c] || [])[0]).length, b = L.filter(p => (m[p.c] || [])[1]).length; if (!Object.keys(m).length) { if (aux) return { errs, bad: ['Không có mã nhân viên nào trùng với danh sách trong app. Hãy nhập danh sách nhân sự trước.'] }; ct = null; }
-      else { info.push(['g', 'phone', `Số điện thoại: ${a}/${L.length} người. Ngày sinh: ${b}/${L.length} người.`]); info.push(['p', 'info', 'Chỉ lấy số điện thoại, ngày sinh và chức danh. CCCD, địa chỉ và các cột khác không được lưu vào app.']); if (df.length) info.push(['a', 'warn', `${df.length} người khác tên giữa hai file: ${df.slice(0, 5).join('; ')}. App giữ tên đang có.`]); ct = { at: now(), m: Object.assign({}, CT && CT.m, m) }; }
+      else { info.push(['g', 'phone', `Số điện thoại: ${a}/${L.length} người. Ngày sinh: ${b}/${L.length} người.`]); info.push(['p', 'info', 'Chỉ lấy số điện thoại, ngày sinh, ngày nhận việc và chức danh. CCCD, địa chỉ và các cột khác không được lưu vào app.']); if (df.length) info.push(['a', 'warn', `${df.length} người khác tên giữa hai file: ${df.slice(0, 5).join('; ')}. App giữ tên đang có.`]); ct = { at: now(), m: Object.assign({}, CT && CT.m, m) }; }
     }
     if (rk.length) info.push(['g', 'users', 'Danh sách ' + rk.map(tmy).join(', ') + '. Mới nhất: ' + nd.rosters[rk[rk.length - 1]].length + ' người.']);
     if (pk.length) info.push(['g', 'up', 'Số liệu ' + pk.map(tmy).join(', ')]);
