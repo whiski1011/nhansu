@@ -443,7 +443,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       p.days = p.h ? days(p.h, today) : null;
       const pr = p.hist.find(x => x.k === prevR), cu = p.hist.find(x => x.k === lastR);
       if (p.active && prevR && !pr && p.ssLast !== prevR && !(p.ssFirst && p.ssFirst < lastR) && p.asmLast == null && p.kv !== TT) p.isNew = true;
-      if (cu && !pr && p.ssFirst && p.ssFirst < lastR && !p.lead) p.exSS = true;
+      if (cu && !pr && p.ssFirst && p.ssFirst < lastR && !p.lead && p.kv !== TT) p.exSS = true;
       if (pr && cu && fold(pr.sn) !== fold(cu.sn)) p.moved = { from: pr.sn, to: cu.sn };
       if (!p.active && prevR && (pr || p.ssLast === prevR || p.asmLast === prevR)) p.left = true;
       p.fresh = p.active && p.days != null && p.days <= th.fresh;
@@ -971,7 +971,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       ${WEB ? '' : `<section class="card"><header><div><h2>Nhắc việc</h2></div></header><div class="rw"><div><div class="t">Thông báo buổi sáng</div><div class="s">Vào ngày có việc đến hạn</div></div><button class="sw ${U.remind ? 'on' : ''}" data-a="remind" role="switch" aria-checked="${U.remind}" aria-label="Thông báo nhắc việc"></button></div>${U.remind ? `<div class="rw"><div><div class="t">Giờ nhắc</div></div><div class="st"><button data-a="hour" data-v="-1" aria-label="Sớm hơn">${I('minus')}</button><b>${U.hour}:00</b><button data-a="hour" data-v="1" aria-label="Muộn hơn">${I('plus')}</button></div></div>` : ''}</section>`}
       <section class="card"><header><div><h2>Giao diện</h2></div></header><div class="seg" style="margin:0">${[['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(x => `<button class="${U.theme === x[0] ? 'on' : ''}" data-a="theme" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></section>
       <section class="card"><header><div><h2>Sao lưu</h2><div class="sub">Việc, ghi chú, số điện thoại và bộ lọc đã lưu</div></div></header>${act('bak', 'download', 'Tạo file sao lưu', 'Để chuyển sang máy khác')}${act('res', 'upload', 'Khôi phục từ file', 'Thay toàn bộ việc và ghi chú hiện tại')}</section>
-      <p class="sub" style="text-align:center">NSTT 1.12 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
+      <p class="sub" style="text-align:center">NSTT 1.13 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
     }
   };
   function why(p, t) { const o = p.cur || {}; return t === 'buy' ? `${nf(o.buy)}/${nf(o.mcp)} điểm bán có mua hàng (${pc(o.r1)}), ngưỡng ${M.th.buy}%` : t === 'drop' ? `Từ ${nf(o.ordP)} xuống ${nf(o.ord)} đơn (giảm ${nf((o.ordP - o.ord) / o.ordP * 100)}%)` : t === 'visit' ? `${nf(o.vi)}/${nf(o.vk)} lượt trong tuyến (${pc(o.vr)}), ngưỡng ${M.th.visit}%` : t === 'mcp' ? `${nf(p.mc ? p.mc.n : o.mcp)} điểm bán, tối thiểu ${M.minM(p)} cho kênh ${p.ch}` : t === 'hold' ? `Đang đứng tên ${nf(p.mc.n)} điểm bán` : t === 'short' ? `${nf(o.ha)}/${nf(o.hc)} người` : t === 'gE' ? `${o.sc} điểm trên thang 20–100` : TAG[t][3](); }
