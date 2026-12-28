@@ -471,6 +471,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   const MCH = id => id.includes(';') ? id.split(';').find(c => M.P[c] && M.P[c].active) || id.split(';')[0] : id;
   const wipeO = () => { SRC.forEach(k => store(OK2[k], null)); store('po', null); OC = null; };
   let SY = load('sync'), syBusy = false, syErr = '', syLast = 0; if (!SY || !SY.t) SY = null;
+  const DV = 2; // đổi số này khi dữ liệu có thêm phần mới: máy đồng bộ bằng bản cũ sẽ tự tải lại đủ
   const saveS = () => store('sync', SY), viewer = () => !!SY && SY.role === 'r';
   const hm = ts => { if (!ts) return 'chưa có'; const d = new Date(ts), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1); };
   const mon = (D, keep) => { const o = { rosters: {}, perf: {}, mcp: {} }; for (const x of ['rosters', 'perf', 'mcp']) for (const k in D[x] || {}) if (keep(x, k)) o[x][k] = D[x][k]; return o; }, some = D => D && ['rosters', 'perf', 'mcp'].some(x => Object.keys(D[x] || {}).length);
@@ -485,7 +486,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       let changed = false, hd = {}; 
       for (let i = 0; ; i++) {
         hd = await Sync.head(me); const sha = hd.main || null; if (SY !== me) return;
-        let D = null; if (sha && (sha !== SY.sha || !DB)) D = await Sync.get(me); if (SY !== me) return;
+        let D = null; if (sha && (sha !== SY.sha || !DB || SY.dv !== DV)) D = await Sync.get(me); if (SY !== me) return;
         const pend = SY.role === 'w' ? load('pend') : null;
         if (some(pend)) {
           const base = D || (sha ? DB : null) || { rosters: {}, perf: {} }, m = C.merge(base, pend); m.at = now();
@@ -496,7 +497,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
         else if (!sha) SY.sha = null;
         break;
       }
-      SY.last = Date.now(); syLast = Date.now(); saveS();
+      SY.dv = DV; SY.last = Date.now(); syLast = Date.now(); saveS();
       if (changed) { rebuild(); S.sel = null; sched(); }
       if (changed) toast('Đã có dữ liệu mới: danh sách ' + tmy(M.lastR) + ', số liệu ' + tmy(M.lastP)); else if (manual) toast(SY.sha ? 'Dữ liệu đang là bản mới nhất' : 'Kho chưa có dữ liệu');
       await syncO(me, hd); if (SY === me) await pubWeb(me, manual);
@@ -612,11 +613,11 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
     r.full = A.every(o => o.hc != null && o.ha != null); r.r1 = r.mcp ? r.buy / r.mcp : null; return r;
   }
   function line(pts, fmt, sel, act) { // pts: [{k,v}]
-    const W = 328, H = 150, L = 22, R = 22, T = 26, B = 24, v = pts.filter(p => p.v != null); if (v.length < 2) return '<p class="sub">Chưa đủ số liệu để vẽ xu hướng.</p>';
+    const W = 328, H = 162, L = 22, R = 22, T = 26, B = 36, v = pts.filter(p => p.v != null); if (v.length < 2) return '<p class="sub">Chưa đủ số liệu để vẽ xu hướng.</p>';
     let lo = Math.min(...v.map(p => p.v)), hi = Math.max(...v.map(p => p.v)); const pad = (hi - lo) * .18 || Math.abs(hi) * .1 || 1; lo -= pad; hi += pad;
     const x = i => L + i * (W - L - R) / (pts.length - 1), y = q => T + (1 - (q - lo) / (hi - lo)) * (H - T - B);
     const si = Math.max(0, pts.findIndex(p => p.k === sel)); let d = '', pen = false; pts.forEach((p, i) => { if (p.v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1); pen = true; });
-    return `<div class="ch"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pts.map(p => tm(p.k) + ': ' + fmt(p.v)).join(', '))}"><line x1="${x(si)}" x2="${x(si)}" y1="${T - 6}" y2="${H - B}" stroke="var(--line)" stroke-width="1.5"/><path d="${d}" fill="none" stroke="var(--pri)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p, i) => (p.v == null ? '' : `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === si ? 6 : 4}" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/>`) + (p.v != null && (i === si || i === pts.length - 1 || i === 0) ? `<text class="v" x="${x(i)}" y="${y(p.v) - 11}" text-anchor="middle">${fmt(p.v)}</text>` : '') + `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${tm(p.k)}</text><rect data-a="${act}" data-v="${p.k}" x="${x(i) - 30}" y="0" width="60" height="${H}" fill="transparent"/>`).join('')}</svg></div>`;
+    return `<div class="ch"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pts.map(p => tm(p.k) + ': ' + fmt(p.v)).join(', '))}"><line x1="${x(si)}" x2="${x(si)}" y1="${T - 6}" y2="${H - B}" stroke="var(--line)" stroke-width="1.5"/><path d="${d}" fill="none" stroke="var(--pri)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p, i) => (p.v == null ? '' : `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === si ? 6 : 4}" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/>`) + (p.v != null && (i === si || i === pts.length - 1 || i === 0) ? `<text class="v" x="${x(i)}" y="${y(p.v) + (Math.max(...[pts[i - 1], pts[i + 1]].map(q => q && q.v != null ? q.v : -Infinity)) > p.v ? 20 : -11)}" text-anchor="middle">${fmt(p.v)}</text>` : '') + `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${tm(p.k)}</text><rect data-a="${act}" data-v="${p.k}" x="${x(i) - 30}" y="0" width="60" height="${H}" fill="transparent"/>`).join('')}</svg></div>`;
   }
   const delta = (a, b, isP) => { if (a == null || b == null) return ''; const d = isP ? Math.round(a * 100) - Math.round(b * 100) : (b ? (a - b) / Math.abs(b) * 100 : null); if (d == null) return ''; const r = Math.round(d); return `<em class="${r > 0 ? 'pos' : r < 0 ? 'neg' : 'neu'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${nf(Math.abs(r))}${isP ? ' điểm %' : '%'}</em>`; };
   const scope = () => M.all.filter(p => !S.kv || p.kv === S.kv);
@@ -753,7 +754,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       ${WEB ? '' : `<section class="card"><header><div><h2>Nhắc việc</h2></div></header><div class="rw"><div><div class="t">Thông báo buổi sáng</div><div class="s">Vào ngày có việc đến hạn</div></div><button class="sw ${U.remind ? 'on' : ''}" data-a="remind" role="switch" aria-checked="${U.remind}" aria-label="Thông báo nhắc việc"></button></div>${U.remind ? `<div class="rw"><div><div class="t">Giờ nhắc</div></div><div class="st"><button data-a="hour" data-v="-1" aria-label="Sớm hơn">${I('minus')}</button><b>${U.hour}:00</b><button data-a="hour" data-v="1" aria-label="Muộn hơn">${I('plus')}</button></div></div>` : ''}</section>`}
       <section class="card"><header><div><h2>Giao diện</h2></div></header><div class="seg" style="margin:0">${[['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(x => `<button class="${U.theme === x[0] ? 'on' : ''}" data-a="theme" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></section>
       <section class="card"><header><div><h2>Sao lưu</h2><div class="sub">Việc, ghi chú, số điện thoại và bộ lọc đã lưu</div></div></header>${act('bak', 'download', 'Tạo file sao lưu', 'Để chuyển sang máy khác')}${act('res', 'upload', 'Khôi phục từ file', 'Thay toàn bộ việc và ghi chú hiện tại')}</section>
-      <p class="sub" style="text-align:center">Nhân sự NSTT 1.3 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
+      <p class="sub" style="text-align:center">Nhân sự NSTT 1.4 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
     }
   };
   function why(p, t) { const o = p.cur || {}; return t === 'buy' ? `${nf(o.buy)}/${nf(o.mcp)} điểm bán có mua hàng (${pc(o.r1)}), ngưỡng ${M.th.buy}%` : t === 'drop' ? `Từ ${nf(o.ordP)} xuống ${nf(o.ord)} đơn (giảm ${nf((o.ordP - o.ord) / o.ordP * 100)}%)` : t === 'visit' ? `${nf(o.vi)}/${nf(o.vk)} lượt trong tuyến (${pc(o.vr)}), ngưỡng ${M.th.visit}%` : t === 'mcp' ? (p.mc ? `${nf(p.mc.n)} điểm bán, tối thiểu ${C.MINM[p.ch]} cho kênh ${p.ch}` : `${o.note}. Hiện có ${nf(o.mcp)} điểm bán`) : t === 'hold' ? `Đang đứng tên ${nf(p.mc.n)} điểm bán` : t === 'short' ? `${nf(o.ha)}/${nf(o.hc)} người` : t === 'gE' ? `${o.sc} điểm trên thang 20–100` : TAG[t][3](); }
@@ -1008,6 +1009,8 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   document.addEventListener('touchend', function (e) { if (x0 == null) return; var t = e.changedTouches[0]; if (t.clientX - x0 > 70 && Math.abs(t.clientY - y0) < 60 && window.__app && __app.stack.length) appBack(); x0 = null; }, { passive: true });
   // giữ bảng nhập nằm trên bàn phím
   if (window.visualViewport) { var vv = visualViewport, f = function () { var r = document.documentElement.style; r.setProperty('--vh', vv.height + 'px'); r.setProperty('--vt', vv.offsetTop + 'px'); document.body.classList.toggle('kb', innerHeight - vv.height > 120); }; vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f(); }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').then(function (g) {
+    var t = Date.now(); document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - t > 60000) { t = Date.now(); g.update().catch(function () { }); } }); // quay lại trang thì tìm bản mới
+  }).catch(function () { }); });
 })();
 </script></body></html>
