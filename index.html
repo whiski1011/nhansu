@@ -119,6 +119,9 @@ html[data-t=dark] .GC{background:#39463F;color:#DDE6E0}
 .top>.lg{border-radius:10px}.top.hm>.lg{padding:4px 7px 5px}.top.st>.lg{border-radius:20px}
 .adr{display:flex;gap:6px;align-items:flex-start;padding:5px 0;font-size:13.5px;line-height:1.4;color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}.adr svg.i{width:16px;height:16px;flex:none;margin-top:1px;color:var(--prit)}.adr span{min-width:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.adr small{display:block;color:var(--prit);font-size:12px}.adr:active{opacity:.6}.desk .adr:hover span{text-decoration-color:var(--prit)}
 .ol{contain-intrinsic-size:auto 150px}
+.cd{font-style:normal;font-weight:500;font-size:12.5px;color:var(--mut);white-space:nowrap;letter-spacing:0;flex:none}.pr .n{flex-wrap:wrap;column-gap:7px;row-gap:0}.pr .n span{white-space:normal;overflow:visible}
+.pm .tn b{flex-wrap:wrap;column-gap:7px;row-gap:0;max-width:215px;white-space:normal}@media(max-width:1500px){.pm .tw th,.pm .tw td{padding-left:6px;padding-right:6px}.pm .tw th:first-child,.pm .tw td:first-child{padding-left:14px}.pm .tw th:last-child,.pm .tw td:last-child{padding-right:12px}}
+@media(min-width:1420px){.pm .tn b{max-width:250px}}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}input,textarea,.in{font-size:16px}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-touch-callout:none;touch-action:manipulation}
 #nav{padding-bottom:max(8px,calc(env(safe-area-inset-bottom) - 6px))}
@@ -413,7 +416,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
     }
     if (RN.lastR) { // đội Tăng trưởng thị trường không có trong file danh sách khu vực: ghép vào danh sách mới nhất, ai đã có trong danh sách thì theo danh sách
       const L = RO[RN.lastR], on = new Set(L.flatMap(r => [r.c, r.ac, r.sc === (LD && LD.c) ? '' : r.sc])), b = LD && !on.has(LD.c) ? LD : null, W = HR.tt.filter(x => x !== LD && !on.has(x.c));
-      if (W.length) RO[RN.lastR] = L.concat(W.map(x => ({ kv: TT, ac: '', an: '', sc: b ? b.c : 'Vacant', sn: b ? b.n : 'SS trống', c: x.c, n: x.n, ch: '', sch: '', h: x.h, sh: b ? b.h : null, p: '', sp: '', tt: 1 })));
+      if (W.length) RO[RN.lastR] = L.concat(W.map(x => ({ kv: TT, ac: '', an: '', sc: b ? b.c : 'Vacant', sn: b ? b.n : 'SS trống', c: x.c, n: x.n, ch: 'ON', sch: 'ON', h: x.h, sh: b ? b.h : null, p: '', sp: '', tt: 1 })));
     }
     const LR = (RO[RN.lastR] || []).concat(RS.lastR ? sRows(RS.lastR) : []);
     const feed = RKN.map(k => [k, RO[k], RN]).concat(SK.map(k => [k, sRows(k), RS]));
@@ -468,13 +471,13 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
           if (o.vr != null && o.vr < th.visit / 100) T.push('visit');
           if (!p.mc && o.note) T.push('mcp');
         }
-        if (p.mc && (p.role === 'SR' || p.role === 'SM') && MINM[p.ch] && p.mc.n < MINM[p.ch]) T.push('mcp');
+        if (p.mc && p.kv !== TT && (p.role === 'SR' || p.role === 'SM') && MINM[p.ch] && p.mc.n < MINM[p.ch]) T.push('mcp');
         if (p.mc && p.lv === 'ss' && !p.inRoster && p.mc.n >= 30) T.push('hold');
         if (p.mc && p.lv === 'sr') { const w = p.mc.d.slice(0, 5), a = Math.max(...w), b = Math.min(...w); p.bal = a >= 2 * b && a - b >= 15; }
         if (o && p.lv === 'ss' && o.hc && o.ha != null && o.ha < o.hc) T.push('short');
         if (p.lv === 'sr' && p.inRoster && !p.dir && (!code(p.sc) || /trống/.test(p.sn || ''))) T.push('noss');
         if (p.lv !== 'asm' && !p.h && !(p.S && p.lv === 'ss')) T.push('nodate');
-        if (!o && p.lv === 'sr' && ['MIX', 'ON', 'OFF'].includes(p.ch)) T.push('nodata');
+        if (!o && p.lv === 'sr' && p.kv !== TT && ['MIX', 'ON', 'OFF'].includes(p.ch)) T.push('nodata');
       }
     }
     // cây tổ chức
@@ -487,7 +490,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
     MC.un.sort((a, b) => b.n - a.n);
     // trung bình theo đội / khu vực / toàn miền cho mỗi tháng
     const avg = (list, k) => { const v = list.map(o => o && o[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    return { D, P, all: Object.values(P), RK, PK, lastR, prevR, lastP, prevP, perf, tree, vac, isS, rg, hasS: SK.length > 0, hasSM: Object.values(P).some(p => p.active && p.role === 'SM'), hasN: RKN.length > 0, minM: p => (isS(p.kv) ? MINS : MINM)[p.ch], MC, th, today, avg };
+    return { D, P, all: Object.values(P), RK, PK, lastR, prevR, lastP, prevP, perf, tree, vac, isS, rg, hasS: SK.length > 0, hasSM: Object.values(P).some(p => p.active && p.role === 'SM'), hasN: RKN.length > 0, minM: p => p.kv === TT ? undefined : (isS(p.kv) ? MINS : MINM)[p.ch], MC, th, today, avg };
   }
   const api = { ctHead, parseCt, okCt, parseHr, okHr, TT, nfc, fold, title, person, isVacant, num, date, ym, sheetKind, parseWorkbook, merge, build, mcpKind, parseMcp, isQ, parseQ, kvS, outlets, MINM, DEF, days, PT };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
@@ -758,10 +761,10 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   const RN = r => r === 'ASM' ? 'GĐ PTTT' : r, rl = p => p.title || p.role;
   const av = p => `<span class="av ${!p.active ? 'X' : p.role === 'SS' || p.role === 'ASM' ? 'S' : ''}">${esc(ini(p.n))}</span>`;
   const Gd = g => g ? `<span class="G G${g}" aria-label="Xếp loại ${g}">${g}</span>` : '';
-  const mval = (p, k) => { const o = p.cur || {}, f = { r1: () => pc(o.r1), r2: () => pc(o.r2), buy: () => nf(o.buy) + ' ĐB', ord: () => nf(o.ord) + ' đơn', vol: () => nf(o.vol) + ' ' + unit(o), vp: () => nf(o.vp) + ' ' + unit(o) + '/ĐB', vr: () => pc(o.vr), mc: () => nf(mcN(p)) + ' ĐB', d: () => ten(p.days), age: () => p.age != null ? p.age + ' tuổi' : '–', sc: () => o.sc != null ? o.sc + ' điểm' : '–', c: () => p.c }[k], v = f ? f() : ''; return v[0] === '–' ? '–' : v; };
+  const mval = (p, k) => { const o = p.cur || {}, f = { r1: () => pc(o.r1), r2: () => pc(o.r2), buy: () => nf(o.buy) + ' ĐB', ord: () => nf(o.ord) + ' đơn', vol: () => nf(o.vol) + ' ' + unit(o), vp: () => nf(o.vp) + ' ' + unit(o) + '/ĐB', vr: () => pc(o.vr), mc: () => nf(mcN(p)) + ' ĐB', d: () => ten(p.days), age: () => p.age != null ? p.age + ' tuổi' : '–', sc: () => o.sc != null ? o.sc + ' điểm' : '–' }[k], v = f ? f() : ''; return v[0] === '–' ? '–' : v; };
   function row(p, mode) {
     const val = mode ? mval(p, mode === 'list' ? S.sort : mode) : '';
-    return `<button class="pr ${p.active ? '' : 'off'}" data-a="person" data-v="${esc(p.c)}">${av(p)}<div class="b"><div class="n"><span>${esc(p.n)}</span>${star(p.c) ? I('star') : ''}</div><div class="l">${esc([rl(p), p.ch, p.kv, p.p].filter(Boolean).join(' · '))}</div><div class="l">${esc(p.role === 'ASM' ? 'Phụ trách ' + reg(p.kv) : p.active ? (p.role === 'SS' ? p.team.length + ' người trong đội' : p.dir ? 'Trực thuộc ' + p.an : 'SS: ' + (p.sn || '–')) : 'Danh sách gần nhất: ' + tm(p.lastK || p.lastK2 || p.lastP))}</div></div><div class="e">${Gd(p.G)}${val ? `<span>${val}</span>` : ''}${p.tags.length ? `<span class="tag a">${I('warn')}${p.tags.length}</span>` : p.isNew ? '<span class="tag g">Mới</span>' : ''}</div></button>`;
+    return `<button class="pr ${p.active ? '' : 'off'}" data-a="person" data-v="${esc(p.c)}">${av(p)}<div class="b"><div class="n"><span>${esc(p.n)}</span><em class="cd">${esc(p.c)}</em>${star(p.c) ? I('star') : ''}</div><div class="l">${esc([rl(p), p.ch, p.kv, p.p].filter(Boolean).join(' · '))}</div><div class="l">${esc(p.role === 'ASM' ? 'Phụ trách ' + reg(p.kv) : p.active ? (p.role === 'SS' ? p.team.length + ' người trong đội' : p.dir ? 'Trực thuộc ' + p.an : 'SS: ' + (p.sn || '–')) : 'Danh sách gần nhất: ' + tm(p.lastK || p.lastK2 || p.lastP))}</div></div><div class="e">${Gd(p.G)}${val ? `<span>${val}</span>` : ''}${p.tags.length ? `<span class="tag a">${I('warn')}${p.tags.length}</span>` : p.isNew ? '<span class="tag g">Mới</span>' : ''}</div></button>`;
   }
   const empty = (i, t, s, b) => `<div class="empty"><span class="ic">${I(i)}</span><b>${t}</b>${s}${b || ''}</div>`;
 
@@ -859,7 +862,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
   const fl = () => { const out = []; for (const k in S.f) for (const v of S.f[k]) out.push([k, v, k === 'kv' ? v : k === 't' ? TEN.find(t => t[0] === v)[1] : k === 'role' ? RN(v) : k === 'g' ? 'Loại ' + v : k === 'mi' ? MI[v] : k === 'rb' ? 'Mua hàng ' + RB.find(b => b[0] === v)[1].toLowerCase() : k === 'mb' ? 'MCP ' + MB.find(b => b[0] === v)[1].toLowerCase() : k === 'tag' ? TAG[v][0] : k === 'x' ? X[v][0] : k === 'ss' ? 'SS: ' + (M.P[v] ? M.P[v].n : v) : v]); return out; };
   const sg = x => { const n = Math.round(x * 100); return (n > 0 ? '+' : n < 0 ? '−' : '') + nf(Math.abs(n)) + '%'; };
   const TC = [['n', 'Họ tên'], ['', 'Vai trò'], ['kv', 'Khu vực'], ['sn', 'SS quản lý'], ['sc', 'Loại'], ['r1', 'Mua hàng'], ['r2', '≥2 SKU'], ['ord', 'Đơn'], ['vol', 'Sản lượng'], ['vr', 'Đúng tuyến'], ['mc', 'MCP'], ['al', 'Cảnh báo']];
-  const trow = p => { const o = p.cur || {}, low = (x, t) => x != null && p.lv === 'sr' && x < t / 100 ? ' class="neg"' : '', od = o.ord != null && o.ordP ? (o.ord - o.ordP) / o.ordP : null; return `<tr data-a="person" data-v="${esc(p.c)}" tabindex="0" class="${p.active ? '' : 'off'}"><td><div class="tn">${av(p)}<div><b>${esc(p.n)}${star(p.c) ? I('star') : ''}${p.isNew ? '<span class="tag g">Mới</span>' : ''}</b><small>${esc([p.c, p.p].filter(Boolean).join(' · '))}</small></div></div></td><td>${rl(p)}${p.ch ? `<small>${esc(p.ch)}</small>` : ''}</td><td>${esc(p.kv)}</td><td class="l">${esc(p.role === 'SS' ? p.team.length + ' người trong đội' : p.role === 'ASM' ? '' : p.dir ? 'Trực thuộc giám đốc' : p.sn || '–')}</td><td>${Gd(p.G) || '<span class="neu">–</span>'}</td><td${low(o.r1, M.th.buy)}>${pc(o.r1)}</td><td>${pc(o.r2)}</td><td>${nf(o.ord)}${od != null ? `<small class="${od <= -M.th.drop / 100 && p.lv === 'sr' ? 'neg' : ''}">${sg(od)}</small>` : ''}</td><td>${nf(o.vol)}${o.vol != null && o.u === 'L' ? '<small>lít</small>' : ''}</td><td${low(o.vr, M.th.visit)}>${pc(o.vr)}</td><td${p.tags.includes('mcp') ? ' class="neg"' : ''}>${p.mc ? nf(p.mc.n) : p.S && isR(p) ? nf(o.mcp) : '–'}</td><td>${p.tags.length ? `<span class="tag a" title="${esc(p.tags.map(t => TAG[t][0]).join(', '))}">${I('warn')}${p.tags.length}</span>` : ''}</td></tr>`; };
+  const trow = p => { const o = p.cur || {}, low = (x, t) => x != null && p.lv === 'sr' && x < t / 100 ? ' class="neg"' : '', od = o.ord != null && o.ordP ? (o.ord - o.ordP) / o.ordP : null; return `<tr data-a="person" data-v="${esc(p.c)}" tabindex="0" class="${p.active ? '' : 'off'}"><td><div class="tn">${av(p)}<div><b>${esc(p.n)}<em class="cd">${esc(p.c)}</em>${star(p.c) ? I('star') : ''}${p.isNew ? '<span class="tag g">Mới</span>' : ''}</b>${p.p ? `<small>${esc(p.p)}</small>` : ''}</div></div></td><td>${rl(p)}${p.ch ? `<small>${esc(p.ch)}</small>` : ''}</td><td>${esc(p.kv)}</td><td class="l">${esc(p.role === 'SS' ? p.team.length + ' người trong đội' : p.role === 'ASM' ? '' : p.dir ? 'Trực thuộc giám đốc' : p.sn || '–')}</td><td>${Gd(p.G) || '<span class="neu">–</span>'}</td><td${low(o.r1, M.th.buy)}>${pc(o.r1)}</td><td>${pc(o.r2)}</td><td>${nf(o.ord)}${od != null ? `<small class="${od <= -M.th.drop / 100 && p.lv === 'sr' ? 'neg' : ''}">${sg(od)}</small>` : ''}</td><td>${nf(o.vol)}${o.vol != null && o.u === 'L' ? '<small>lít</small>' : ''}</td><td${low(o.vr, M.th.visit)}>${pc(o.vr)}</td><td${p.tags.includes('mcp') ? ' class="neg"' : ''}>${p.mc ? nf(p.mc.n) : p.S && isR(p) ? nf(o.mcp) : '–'}</td><td>${p.tags.length ? `<span class="tag a" title="${esc(p.tags.map(t => TAG[t][0]).join(', '))}">${I('warn')}${p.tags.length}</span>` : ''}</td></tr>`; };
   const table = b => `<div class="tw"><table><thead><tr>${TC.map(c => c[0] ? `<th aria-sort="${S.sort === c[0] ? (S.asc ? 'ascending' : 'descending') : 'none'}"><button data-a="tsort" data-v="${c[0]}" class="${S.sort === c[0] ? 'on' : ''}">${c[1]}${S.sort === c[0] ? I(S.asc ? 'aup' : 'adn') : ''}</button></th>` : `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`;
   function listBody() {
     if (DK()) S.lim = 1e4;
@@ -984,7 +987,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
       <section class="card"><header><div><h2>Ngưỡng cảnh báo</h2></div></header>${st('buy', 'Tỷ lệ mua hàng', 'Cảnh báo khi dưới', 30, 100, 5)}${st('visit', 'Viếng thăm đúng tuyến', 'Cảnh báo khi dưới', 50, 100, 5)}${st('drop', 'Đơn hàng giảm', 'Cảnh báo khi giảm từ', 5, 60, 5)}${st('fresh', 'Mới nhận việc', 'Tính trong vòng', 15, 180, 15)}</section>
       ${WEB ? '' : `<section class="card"><header><div><h2>Nhắc việc</h2></div></header><div class="rw"><div><div class="t">Thông báo buổi sáng</div><div class="s">Vào ngày có việc đến hạn</div></div><button class="sw ${U.remind ? 'on' : ''}" data-a="remind" role="switch" aria-checked="${U.remind}" aria-label="Thông báo nhắc việc"></button></div>${U.remind ? `<div class="rw"><div><div class="t">Giờ nhắc</div></div><div class="st"><button data-a="hour" data-v="-1" aria-label="Sớm hơn">${I('minus')}</button><b>${U.hour}:00</b><button data-a="hour" data-v="1" aria-label="Muộn hơn">${I('plus')}</button></div></div>` : ''}</section>`}
       <section class="card"><header><div><h2>Sao lưu</h2><div class="sub">Việc, ghi chú, số điện thoại và bộ lọc đã lưu</div></div></header>${act('bak', 'download', 'Tạo file sao lưu', 'Để chuyển sang máy khác')}${act('res', 'upload', 'Khôi phục từ file', 'Thay toàn bộ việc và ghi chú hiện tại')}</section>
-      <p class="sub" style="text-align:center">HS360 1.18 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
+      <p class="sub" style="text-align:center">HS360 1.19 · ${SY ? 'Danh sách và số liệu đồng bộ qua kho riêng tư. Việc và ghi chú chỉ nằm trong máy này.' : 'Dữ liệu chỉ nằm trong máy này.'}</p>`];
     }
   };
   function why(p, t) { const o = p.cur || {}; return t === 'buy' ? `${nf(o.buy)}/${nf(o.mcp)} điểm bán có mua hàng (${pc(o.r1)}), ngưỡng ${M.th.buy}%` : t === 'drop' ? `Từ ${nf(o.ordP)} xuống ${nf(o.ord)} đơn (giảm ${nf((o.ordP - o.ord) / o.ordP * 100)}%)` : t === 'visit' ? `${nf(o.vi)}/${nf(o.vk)} lượt trong tuyến (${pc(o.vr)}), ngưỡng ${M.th.visit}%` : t === 'mcp' ? `${nf(p.mc ? p.mc.n : o.mcp)} điểm bán, tối thiểu ${M.minM(p)} cho kênh ${p.ch}` : t === 'hold' ? `Đang đứng tên ${nf(p.mc.n)} điểm bán` : t === 'short' ? `${nf(o.ha)}/${nf(o.hc)} người` : t === 'gE' ? `${o.sc} điểm trên thang 20–100` : TAG[t][3](); }
